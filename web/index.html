@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Tandem</title>
+<style>
+:root {
+  --bg: #eceff1; --card: #fff; --ink: #14202b; --soft: #55636f; --line: #d3dade;
+  --accent: #0b5d74; --on-accent: #fff; --mark: #ffe58a; --bad: #a3271c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0e1418; --card: #182127; --ink: #e8edf0; --soft: #9babb5; --line: #2c3941;
+    --accent: #6cc5dc; --on-accent: #06222b; --mark: #d9b84a; --bad: #ff9d90; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif;
+  padding: env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
+main, header { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 14px; padding-bottom: 10px; }
+h1 { font-size: 19px; line-height: 1.25; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: 16px; margin: 0; overflow-wrap: anywhere; }
+p { margin: 0; }
+.soft { color: var(--soft); font-size: 14px; }
+.card { background: var(--card); border-radius: 14px; padding: 16px; margin: 0 0 12px; }
+.stack > :not([hidden]) ~ * { margin-top: 12px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > .grow { flex: 1; min-width: 0; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+button:active { background: var(--line); }
+button:disabled { opacity: .45; }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.bad { color: var(--bad); }
+button.quiet { white-space: normal; border: 0; background: none; padding: 8px; color: var(--accent); }
+::selection { background: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input[type=text], input[type=search], textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--bg); }
+textarea { min-height: 140px; resize: vertical; display: block; }
+input[type=range] { width: 100%; height: 32px; accent-color: var(--accent); margin: 0; }
+label { display: block; }
+.turn { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.turn button { min-height: 84px; font-size: 18px; }
+#pageText { font: 18px/1.6 Georgia, "Noto Serif", serif; white-space: pre-line; overflow-wrap: anywhere;
+  -webkit-user-select: text; user-select: text; }
+#pageText .now { background: var(--mark); color: #14202b; border-radius: 3px; }
+#pictures img { max-width: 100%; border-radius: 8px; display: block; margin-top: 12px; background: #fff; }
+.quote { font: 17px/1.5 Georgia, "Noto Serif", serif; white-space: pre-line; overflow-wrap: anywhere; }
+.note { border-left: 3px solid var(--accent); padding-left: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+.item { border-top: 1px solid var(--line); padding: 10px 0; }
+.item:first-child { border-top: 0; }
+.item .grow { overflow-wrap: anywhere; }
+progress { width: 100%; height: 8px; accent-color: var(--accent); }
+nav { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom); }
+nav div { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+nav button { border: 0; background: none; min-height: 60px; border-radius: 0; color: var(--soft); padding: 4px; }
+nav button[aria-selected=true] { color: var(--accent); font-weight: 700; box-shadow: inset 0 3px var(--accent); }
+#toast { position: fixed; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 500px; margin: 0 auto;
+  background: var(--ink); color: var(--bg); border-radius: 10px; padding: 12px 16px; }
+#markBar { position: fixed; left: 16px; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); max-width: 608px; margin: 0 auto;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-shadow: 0 6px 24px #0004; }
+#markBar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+#markBar button { grid-column: span 2; padding: 8px 4px; }
+#markBar .wide { grid-column: span 3; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.three button { padding: 8px 4px; }
+dialog { border: 0; padding: 0; width: 100%; max-width: 640px; height: 100%; max-height: 100%; margin: 0 auto; background: var(--bg); color: var(--ink); }
+dialog::backdrop { background: #000a; }
+dialog > header { position: sticky; top: 0; background: var(--bg); padding-top: calc(12px + env(safe-area-inset-top)); z-index: 1; }
+#sheetBody { padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); }
+#sheetBody img { display: block; width: 100%; border-radius: 10px; background: #fff; }
+.gallery { margin-top: 12px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; align-items: start; }
+.gallery a { display: block; min-height: 120px; background: var(--card); border-radius: 10px; }
+#sheetBody mark { background: var(--mark); color: #14202b; border-radius: 3px; }
+#offline { background: var(--bad); color: var(--card); padding: 10px 16px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="offline" role="status" hidden></div>
+<header>
+  <h1 id="title">Connecting…</h1>
+  <p id="where" class="soft"></p>
+</header>
+<main>
+  <section id="read" class="tab">
+    <div class="card turn needs-book">
+      <button id="back">Back</button>
+      <button id="next" class="main">Next page</button>
+    </div>
+    <div class="card row needs-book">
+      <button id="speak" class="grow">Read aloud</button>
+      <label class="row soft">Speed
+        <select id="speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+      </label>
+    </div>
+    <div class="card stack" id="voiceCard" hidden>
+      <div class="row">
+        <button id="voiceMain" class="main grow">Pacer with voice</button>
+        <button id="voiceStop" hidden>Voice off</button>
+      </div>
+      <p class="soft" id="voiceHelp" role="status"></p>
+      <div class="row" id="voiceShift" hidden><span class="soft grow">Words come</span>
+        <button id="voiceLater">too early</button><button id="voiceEarlier">too late</button></div>
+    </div>
+    <label class="card row needs-book"><span class="soft">Voice</span> <select id="voicePick" class="grow"></select></label>
+    <div class="card three needs-book">
+      <button id="contentsButton">Contents</button>
+      <button id="picturesButton">Pictures</button>
+      <button id="lookBackButton">Look back</button>
+    </div>
+    <div class="card needs-book" id="contents" hidden></div>
+    <div class="card needs-book">
+      <div id="pageText"></div>
+      <div id="pictures"></div>
+    </div>
+    <div class="card" id="noBook">Open a book on the e-reader and it appears here.</div>
+    <div class="card stack" id="light" hidden>
+      <label id="brightRow">Brightness <input type="range" id="bright"></label>
+      <label id="warmRow">Warmth <input type="range" id="warm" min="0" max="100"></label>
+      <button id="night">Night mode</button>
+    </div>
+  </section>
+
+  <section id="marks" class="tab" hidden>
+    <div class="card stack">
+      <div class="row">
+        <button id="thisBook" class="grow" aria-pressed="true">This book</button>
+        <button id="allBooks" class="grow" aria-pressed="false">All books</button>
+      </div>
+      <input type="search" id="filter" placeholder="Search highlights" aria-label="Search highlights">
+      <div class="row"><span class="soft grow" id="count"></span><button id="saveMarks">Save to phone</button></div>
+    </div>
+    <div id="markList"></div>
+  </section>
+
+  <section id="type" class="tab" hidden>
+    <div class="card stack">
+      <h2 id="typeTitle"></h2>
+      <p class="soft" id="typeHelp"></p>
+      <textarea id="typeBox" aria-labelledby="typeTitle"></textarea>
+      <input type="text" id="typeSecret" aria-labelledby="typeTitle" autocomplete="off" autocapitalize="none" spellcheck="false" hidden>
+      <div class="row">
+        <button id="enter" class="main grow">Done</button>
+        <button id="find" class="main grow">Find in book</button>
+        <button id="meaning" class="grow">Look up word</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="send" class="tab" hidden>
+    <div class="card stack">
+      <h2>Send books and files</h2>
+      <input type="file" id="picker" multiple hidden>
+      <button id="pick" class="main">Choose files</button>
+      <div id="queue"></div>
+    </div>
+    <div class="card stack">
+      <h2>Send an article or text</h2>
+      <textarea id="paste" aria-label="Link or text" placeholder="Paste a link, or any text"></textarea>
+      <button id="article" class="main">Save as a book</button>
+      <div class="row"><p id="job" class="soft grow" role="status"></p><button id="openJob" hidden>Open</button></div>
+    </div>
+    <div class="card stack">
+      <div class="row"><h2 class="grow">On the e-reader</h2><button id="loadBooks">Show files</button></div>
+      <input type="search" id="bookFilter" placeholder="Search files" aria-label="Search files" hidden>
+      <div id="bookList"></div>
+    </div>
+  </section>
+</main>
+<nav><div role="tablist" id="tabs">
+  <button role="tab" data-tab="read">Read</button>
+  <button role="tab" data-tab="marks">Highlights</button>
+  <button role="tab" data-tab="type">Type</button>
+  <button role="tab" data-tab="send">Send</button>
+</div></nav>
+<div id="markBar" hidden>
+  <button id="markIt" class="main wide">Highlight</button>
+  <button id="markNote" class="wide">Highlight and note</button>
+  <button id="markBack">Look back</button>
+  <button id="markTranslate">Translate</button>
+  <button id="markExplain">Ask Claude</button>
+</div>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <header class="row"><h1 id="sheetTitle" class="grow"></h1><button id="sheetClose">Close</button></header>
+  <div id="sheetBody"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// Everything from books goes in as text, never as HTML.
+function el(tag, props, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids.filter(kid => kid != null));
+  return node;
+}
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3500);
+}
+
+// ---- Talking to the e-reader. The key stays after the # so it is never part of a request line.
+let key = location.hash.slice(1);
+try { if (key) localStorage.setItem("key", key); else key = localStorage.getItem("key") || ""; } catch { }
+addEventListener("hashchange", () => location.reload());
+
+async function call(method, name, body, raw) {
+  let answer;
+  try {
+    answer = await fetch("/api/" + name, { method, headers: { "X-Key": key },
+      body: body === undefined ? undefined : JSON.stringify(body), signal: raw ? undefined : AbortSignal.timeout?.(/^(library|books)$/.test(name) ? 180000 : 20000) });
+  } catch { throw new Error("Can't reach the e-reader. Is it awake, with Tandem on?"); }
+  if (!answer.ok) {
+    const error = new Error((await answer.json().catch(() => ({}))).error || "Something went wrong.");
+    error.status = answer.status;
+    throw error;
+  }
+  return raw ? answer.blob() : answer.json();
+}
+const get = name => call("GET", name);
+const post = (name, body = {}) => call("POST", name, body);
+// For buttons: do it, and say so if it fails.
+const act = fn => async event => { try { await fn(event); } catch (error) { toast(error.message); } };
+
+// ---- State, about once a second while this page is on screen
+let state = {}, tab = "read", shownPage = "", seenChanges = -1, misses = 0;
+async function refresh() {
+  try {
+    state = await get("state");
+    misses = 0;
+    $("offline").hidden = true;
+    draw();
+  } catch (error) {
+    // Opening a book takes a moment; only complain if it lasts.
+    if (++misses > 2 || error.status === 401) {
+      $("offline").textContent = error.message;
+      $("offline").hidden = false;
+    }
+  }
+}
+async function loop() {
+  if (!document.hidden) await refresh();
+  setTimeout(loop, speaking ? 2500 : 1200);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+function draw() {
+  const book = state.book;
+  $("title").textContent = book ? book.title : "Tandem";
+  $("where").textContent = book ? [book.chapter, `Page ${book.page} of ${book.pages}`, book.minutes && `${book.minutes} min left in chapter`].filter(Boolean).join(" · ") : "Connected";
+  for (const node of document.querySelectorAll(".needs-book")) if (node.id !== "contents" || !book) node.hidden = !book;
+  $("noBook").hidden = !!book;
+  drawVoice();
+  $("picturesButton").disabled = !book?.has_pictures;
+  drawLight();
+  drawInput();
+  drawJob();
+  const page = book ? book.id + ":" + book.page : "";
+  if (page !== shownPage && tab === "read" && !speaking) loadPage().catch(() => { });
+  const changes = (book ? book.id : 0) + ":" + state.changes;
+  if (tab === "marks" && scope === "this" && changes !== seenChanges && !document.querySelector("#markList textarea")) loadMarks().catch(() => { });
+}
+
+function show(name) {
+  tab = name;
+  $("markBar").hidden = true;
+  for (const section of document.querySelectorAll(".tab")) section.hidden = section.id !== name;
+  for (const button of $("tabs").children) button.setAttribute("aria-selected", button.dataset.tab === name);
+  scrollTo(0, 0);
+  draw();
+}
+$("tabs").onclick = event => { if (event.target.dataset.tab) show(event.target.dataset.tab); };
+
+// ---- Read
+let pictureUrls = [];
+async function loadPage() {
+  const id = state.book.id;
+  const page = await get("page");
+  shownPage = id + ":" + page.page;
+  $("pageText").textContent = page.text || (page.images ? "" : "There is no text on this page.");
+  pictureUrls.forEach(URL.revokeObjectURL);
+  pictureUrls = [];
+  $("pictures").replaceChildren();
+  for (let n = 1; n <= page.images; n++) {
+    try {
+      const url = URL.createObjectURL(await call("GET", "image?n=" + n, undefined, true));
+      if (shownPage !== id + ":" + page.page) { URL.revokeObjectURL(url); break; }
+      pictureUrls.push(url);
+      $("pictures").append(el("img", { src: url, alt: "Picture from this page" }));
+    } catch { /* the page was turned meanwhile */ }
+  }
+  return page;
+}
+const turn = back => act(async () => { stopSpeaking(); await post("turn", { back }); await refresh(); });
+$("back").onclick = turn(true);
+$("next").onclick = turn(false);
+addEventListener("keydown", event => {
+  if (tab !== "read" || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+  if (event.key === "ArrowRight" || event.key === "PageDown") { event.preventDefault(); $("next").click(); }
+  if (event.key === "ArrowLeft" || event.key === "PageUp") { event.preventDefault(); $("back").click(); }
+});
+
+$("contentsButton").onclick = act(async () => {
+  const box = $("contents");
+  if (!box.hidden) { box.hidden = true; return; }
+  const items = (await get("contents")).items;
+  box.replaceChildren(...items.map(item => {
+    const button = el("button", { className: "quiet", textContent: `${item.title || "Untitled"} (${item.page})`,
+      onclick: act(async () => { stopSpeaking(); await post("goto", { page: item.page }); box.hidden = true; await refresh(); }) });
+    button.style.cssText = `display:block;text-align:left;padding-left:${8 + 16 * ((item.depth || 1) - 1)}px`;
+    return button;
+  }));
+  if (!items.length) box.textContent = "This book has no table of contents.";
+  box.hidden = false;
+});
+
+// ---- A sheet over the page: pictures, look back, quote picture
+let sheetUrls = [], sheetTurn = 0;
+function openSheet(title, ...body) {
+  sheetTurn++;
+  sheetUrls.forEach(URL.revokeObjectURL);
+  sheetUrls = [];
+  $("sheetTitle").textContent = title;
+  $("sheetBody").replaceChildren(...body);
+  $("markBar").hidden = true;
+  if (!$("sheet").open) $("sheet").showModal();
+  $("sheet").scrollTop = 0;
+  return sheetTurn;
+}
+$("sheetClose").onclick = () => $("sheet").close();
+const gone = turn => turn !== sheetTurn || !$("sheet").open;
+const sheetUrl = blob => { const url = URL.createObjectURL(blob); sheetUrls.push(url); return url; };
+
+// Every picture in the book: check the map while the e-reader stays on your page.
+$("picturesButton").onclick = act(async () => {
+  const { book, items } = await get("pictures");
+  const grid = el("div", { className: "gallery" });
+  const mine = openSheet("Pictures in this book", items.length ? el("p", { className: "soft", textContent: "Tap one to open and zoom it. Later pictures may give the story away." })
+    : "There are no pictures in this book.", grid);
+  // They arrive one at a time, and only once scrolled to, so a big book doesn't flood the e-reader.
+  let queue = Promise.resolve();
+  const seen = new IntersectionObserver(entries => {
+    for (const { isIntersecting, target } of entries) if (isIntersecting) {
+      seen.unobserve(target);
+      queue = queue.then(async () => {
+        if (gone(mine)) return;
+        try {
+          const blob = await call("GET", `picture?book=${book}&n=${target.dataset.n}`, undefined, true);
+          if (gone(mine)) return;
+          target.href = sheetUrl(blob);
+          target.append(el("img", { src: target.href, alt: "Picture from the book" }));
+        } catch { target.textContent = "Couldn't load"; }
+      });
+    }
+  }, { rootMargin: "200px" });
+  for (const { n } of items) {
+    const link = el("a", { target: "_blank" });
+    link.dataset.n = n;
+    grid.append(link);
+    seen.observe(link);
+  }
+});
+
+// Who was that again? Every earlier place a name appears, and nothing from later pages.
+function lookBack(word) {
+  // Ukrainian and Russian names change their endings, so look for the part that stays.
+  if (/^[\p{Script=Cyrillic}'’ʼ-]{5,}$/u.test(word)) word = word.replace(/[аеиіїоуюяйьєы]$/i, "");
+  const box = el("input", { type: "search", value: word, placeholder: "A name or a word", enterKeyHint: "search" });
+  box.setAttribute("aria-label", "Name or word to look for");
+  const results = el("div", { className: "stack" });
+  const mine = openSheet("Look back", el("form", { className: "row", onsubmit: event => { event.preventDefault(); search(); } },
+    el("div", { className: "grow" }, box), el("button", { className: "main", textContent: "Search" })), results);
+  $("sheetBody").firstChild.style.marginBottom = "12px";
+  let last = 0;
+  async function search() {
+    const turn = ++last, text = box.value.trim();
+    if (!text) return box.focus();
+    results.replaceChildren(el("p", { className: "soft", textContent: "Searching up to your page…" }));
+    let found;
+    try { found = await call("POST", "lookback", { text }, true).then(blob => blob.text()).then(JSON.parse); }
+    catch (error) { found = { error: error.message }; }
+    if (gone(mine) || turn !== last) return;
+    if (found.error || !found.total) return results.replaceChildren(el("p", { textContent: found.error || "Not found up to the page you are on." }));
+    results.replaceChildren(el("p", { className: "soft", textContent: (found.total === 1 ? "1 place" : `${found.total} places`)
+      + (found.total > found.items.length ? `, showing the first 5 and the latest ${found.items.length - 5}` : "") + ". Nothing past your page is shown." }),
+      ...found.items.map(item => el("article", { className: "card stack" },
+        el("p", { className: "quote" }, item.before.trimEnd() + " ", el("mark", { textContent: item.text }), (/^[\s\p{P}]/u.test(item.after) ? "" : " ") + item.after),
+        el("div", { className: "row" }, el("p", { className: "soft grow", textContent: `Page ${item.page}` }),
+          el("button", { type: "button", textContent: "Go there", onclick: async () => {
+            $("sheet").close();
+            await act(async () => { stopSpeaking(); await post("goto", { page: item.page }); await refresh(); })();
+          } })))));
+  }
+  if (word) search(); else box.focus();
+}
+$("lookBackButton").onclick = () => lookBack("");
+
+// ---- Read aloud. The phone speaks, the e-reader turns its own pages.
+let speaking = false, session = 0;
+function stopSpeaking() {
+  if (!speaking) return;
+  speaking = false;
+  session++;
+  speechSynthesis.cancel();
+  $("speak").textContent = "Read aloud";
+  $("pageText").textContent = $("pageText").textContent;
+}
+// Splits into sentences and returns the unfinished last one separately, so it can be
+// joined to the top of the next page.
+function sentences(text) {
+  const parts = text.replace(/\s*\n\s*/g, "\n").match(/[^.!?…\n]+(?:[.!?…]+["'”’»)\]]*|\n|$)\s*/g) || [];
+  const last = parts[parts.length - 1] || "";
+  const rest = /[.!?…]["'”’»)\]]*\s*$/.test(last) ? "" : parts.pop() || "";
+  return { parts, rest };
+}
+function say(text) {
+  return new Promise((done, fail) => {
+    const speech = new SpeechSynthesisUtterance(text);
+    dress(speech);
+    speech.rate = Number($("speed").value);
+    speech.onend = done;
+    speech.onerror = event => fail(new Error(event.error));
+    say.current = speech; // Chrome forgets speech nobody holds on to
+    speechSynthesis.speak(speech);
+  });
+}
+async function readAloud() {
+  const mine = ++session;
+  speaking = true;
+  $("speak").textContent = "Stop reading";
+  let carry = "";
+  while (mine === session) {
+    const page = await loadPage();
+    let { parts, rest } = sentences(page.text || "");
+    if (page.page >= state.book.pages) { parts.push(rest); rest = ""; }
+    for (let i = 0; i < parts.length && mine === session; i++) {
+      $("pageText").replaceChildren(parts.slice(0, i).join(""),
+        el("span", { className: "now", textContent: parts[i] }), parts.slice(i + 1).join("") + rest);
+      const text = ((i ? "" : carry) + parts[i]).trim();
+      if (/[\p{L}\p{N}]/u.test(text)) await say(text);
+    }
+    if (mine !== session) return;
+    carry = parts.length ? rest.trimEnd() + " " : carry + rest.trimEnd() + " ";
+    if ((await post("turn", { whole: true })).page === page.page) break; // the end of the book
+    await refresh();
+  }
+  stopSpeaking();
+}
+$("speak").onclick = act(async () => {
+  if (speaking) return stopSpeaking();
+  voiceOff();
+  if (!("speechSynthesis" in window)) throw new Error("This browser can't read aloud.");
+  try { await readAloud(); } catch (error) {
+    const stopped = !speaking;
+    stopSpeaking();
+    if (!stopped) throw error;
+  }
+});
+
+// ---- Voices. Every phone has its own set; the best ones are named so.
+const bookLanguage = () => {
+  const text = $("pageText").textContent, known = (state.book?.language || "").replace("_", "-");
+  if (/[а-яіїєґ]/i.test(text) && !/^(uk|ru|be|bg|sr|mk|kk|mn)/i.test(known)) return /[іїєґ]/i.test(text) ? "uk" : "ru";
+  return known || navigator.language;
+};
+const voiceRank = voice => (voice.localService ? 10 : 0) + (/premium|natural|neural|siri/i.test(voice.name) ? 3 : /enhanced|google/i.test(voice.name) ? 2 : /compact|espeak/i.test(voice.name + voice.voiceURI) ? 0 : 1);
+let voices = [], voicesFor = "";
+function drawVoicePick() {
+  if (!("speechSynthesis" in window)) return;
+  const language = bookLanguage().slice(0, 2).toLowerCase(), all = speechSynthesis.getVoices();
+  if (voicesFor === language + all.length) return;
+  voicesFor = language + all.length;
+  voices = all.filter(voice => voice.lang.slice(0, 2).toLowerCase() === language).sort((a, b) => voiceRank(b) - voiceRank(a));
+  // An online voice sends the text to its maker, so it is never chosen for you.
+  $("voicePick").replaceChildren(...voices.map(voice => el("option", { value: voice.voiceURI, textContent: voice.name + (voice.localService ? "" : " (online, sends the text)") })));
+  if (!voices.length || !voices[0].localService) $("voicePick").prepend(el("option", { value: "", textContent: "The phone's own choice" }));
+  let saved;
+  try { saved = localStorage.getItem("voice-" + language); } catch { }
+  $("voicePick").value = voices.some(voice => voice.voiceURI === saved) ? saved : $("voicePick").options[0].value;
+}
+$("voicePick").onchange = () => { try { localStorage.setItem("voice-" + bookLanguage().slice(0, 2).toLowerCase(), $("voicePick").value); } catch { } };
+function dress(speech) {
+  drawVoicePick();
+  const voice = voices.find(voice => voice.voiceURI === $("voicePick").value);
+  if (voice) speech.voice = voice;
+  speech.lang = voice?.lang || bookLanguage();
+}
+
+// ---- Pacer with voice. The phone speaks; it tells the e-reader where the voice is, and Pacer follows.
+const voice = { on: false, turn: -1, after: 0, ready: [], speaking: 0, holding: [] };
+let silence;
+// Nothing to hear, but a page that plays sound is not put to sleep as soon.
+function keepAwake(on) {
+  if (!on) return silence?.pause();
+  if (!silence) {
+    const wav = new Uint8Array(44 + 8000).fill(128), view = new DataView(wav.buffer), text = (at, word) => [...word].forEach((c, i) => { wav[at + i] = c.charCodeAt(0); });
+    text(0, "RIFF"); view.setUint32(4, 36 + 8000, true); text(8, "WAVEfmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true); text(36, "data"); view.setUint32(40, 8000, true);
+    silence = el("audio", { src: URL.createObjectURL(new Blob([wav], { type: "audio/wav" })), loop: true });
+  }
+  if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: also with the ring switch off
+  silence.play().catch(() => { });
+}
+function drawVoice() {
+  const there = state.voice;
+  $("voiceCard").hidden = !there || !("speechSynthesis" in window);
+  drawVoicePick();
+  if (!there) return;
+  const playing = voice.on && there.mode === "play";
+  $("voiceMain").textContent = !voice.on ? "Pacer with voice" : playing ? "Pause" : "Go on";
+  $("voiceStop").hidden = $("voiceShift").hidden = !voice.on;
+  $("voiceHelp").textContent = !voice.on ? "Pacer shows each word on the e-reader while the phone says it."
+    : playing ? "Keep this page open and the screen on." : there.mode === "closed" ? "The voice joins in whenever you start Pacer." : "Paused";
+  if (voice.on && document.activeElement !== $("speed")) {
+    if (![...$("speed").options].some(option => Number(option.value) === there.rate)) $("speed").append(el("option", { value: there.rate, textContent: there.rate + "×" }));
+    $("speed").value = there.rate;
+  }
+}
+const tell = (event, more) => post("narrated", { event, turn: voice.turn, at: performance.now() / 1000, ...more });
+// One report at a time and not too many; in between, the e-reader knows the pace.
+let telling = false, newest;
+async function tellWord(word) {
+  newest = word;
+  if (telling) return;
+  telling = true;
+  while (newest) {
+    word = newest;
+    newest = null;
+    await tell("word", word).catch(() => { });
+    await new Promise(done => setTimeout(done, 250));
+  }
+  telling = false;
+}
+function hush() {
+  voice.ready = [];
+  voice.holding = [];
+  voice.speaking = 0;
+  speechSynthesis.cancel();
+}
+function voiceOff(why) {
+  if (!voice.on) return;
+  voice.on = false;
+  hush();
+  keepAwake(false);
+  if (why) toast(why);
+  tell("off").catch(() => { }).then(refresh);
+}
+function pump() {
+  // Two at a time: the next one starts without a gap, and a new speed is heard soon.
+  while (voice.on && voice.speaking < 2 && voice.ready.length) {
+    const { n, words, rate } = voice.ready.shift(), mine = voice.turn, starts = [];
+    let at = 0, started = false;
+    for (const word of words) { starts.push(at); at += word.length + 1; }
+    const speech = new SpeechSynthesisUtterance(words.join(" ")), quietly = () => { };
+    dress(speech);
+    speech.rate = voice.rate || rate;
+    speech.onstart = () => { started = true; if (mine === voice.turn) { tell("start", { n, rate: speech.rate }).catch(quietly); } };
+    speech.onboundary = event => {
+      if (mine !== voice.turn || event.name === "sentence") return;
+      const next = starts.findIndex(start => start > event.charIndex);
+      tellWord({ n, i: next < 0 ? starts.length : next, at: performance.now() / 1000 });
+    };
+    speech.onend = () => {
+      if (mine !== voice.turn) return;
+      if (!started && words.length > 2) return voiceOff("This voice says nothing here. Choose another one, or open this page in the phone's main browser.");
+      voice.speaking--;
+      voice.holding.shift();
+      tell("end", { n }).catch(quietly);
+      pump();
+    };
+    speech.onerror = event => { if (mine === voice.turn && voice.on) voiceOff(`The voice stopped (${event.error}). Try another voice.`); };
+    voice.speaking++;
+    voice.holding.push(speech); // Chrome forgets speech nobody holds on to
+    speechSynthesis.speak(speech);
+  }
+}
+async function followPacer() {
+  let misses = 0;
+  while (voice.on) {
+    let news;
+    try { news = await get(`narration?turn=${voice.turn}&after=${voice.after}`); misses = 0; }
+    catch (error) {
+      if (++misses > 5) return voiceOff(error.message);
+      await new Promise(done => setTimeout(done, 700));
+      continue;
+    }
+    if (!voice.on) return;
+    if (!news.on) return voiceOff("Pacer went on without the voice. Tap to try again.");
+    voice.rate = news.rate;
+    if (news.turn !== voice.turn) {
+      hush();
+      Object.assign(voice, { turn: news.turn, after: 0 });
+      await new Promise(done => setTimeout(done, 60)); // some phones drop speech that comes right after a stop
+      refresh();
+    }
+    if (news.words) { voice.after = news.n; voice.ready.push(news); pump(); }
+  }
+}
+$("voiceMain").onclick = act(async () => {
+  if (voice.on) { await tell(state.voice?.mode === "play" ? "pause" : "play"); return refresh(); }
+  stopSpeaking();
+  // Phones only let a page speak after a tap, so the first (empty) words are said right here.
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
+  keepAwake(true);
+  await post("narrated", { event: "rate", rate: Number($("speed").value) });
+  await post("narrated", { event: "on" });
+  Object.assign(voice, { on: true, turn: -1, after: 0 });
+  followPacer();
+  await refresh();
+});
+$("voiceStop").onclick = () => voiceOff();
+$("voiceEarlier").onclick = act(() => tell("shift", { by: 0.1 }));
+$("voiceLater").onclick = act(() => tell("shift", { by: -0.1 }));
+$("speed").addEventListener("change", act(async () => { if (voice.on) await tell("rate", { rate: Number($("speed").value) }); $("speed").blur(); }));
+
+// ---- Highlight from the phone: select text above, and the e-reader marks it.
+let chosen = null, barTimer;
+document.addEventListener("selectionchange", () => {
+  const selection = getSelection(), box = $("pageText");
+  clearTimeout(barTimer);
+  if (tab === "read" && !speaking && state.book && selection.rangeCount && selection.toString().trim()
+      && box.contains(selection.anchorNode) && box.contains(selection.focusNode)) {
+    const range = selection.getRangeAt(0), before = document.createRange();
+    before.setStart(box, 0);
+    before.setEnd(range.startContainer, range.startOffset);
+    chosen = { before: before.toString(), text: range.toString(), page: Number(shownPage.split(":")[1]) };
+    $("markBar").hidden = false;
+    $("markIt").hidden = $("markNote").hidden = !state.book.can_mark; // not in PDFs
+    $("toast").hidden = true; // it would cover the buttons
+  } else barTimer = setTimeout(() => { $("markBar").hidden = true; }, 1000); // tapping a button clears the selection first
+});
+const mark = note => act(async () => {
+  const wanted = chosen;
+  if (note) wanted.note = prompt("Note for this highlight");
+  if (note && wanted.note === null) return;
+  await post("mark", wanted);
+  getSelection().removeAllRanges();
+  $("markBar").hidden = true;
+  toast("Highlighted on the e-reader");
+});
+$("markIt").onclick = mark(false);
+$("markNote").onclick = mark(true);
+const picked = () => chosen.text.replace(/\s+/g, " ").trim();
+$("markBack").onclick = () => lookBack(picked().replace(/^\p{P}+|\p{P}+$/gu, ""));
+$("markTranslate").onclick = () => open("https://translate.google.com/?sl=auto&op=translate&tl=" + encodeURIComponent(navigator.language.split("-")[0])
+  + "&text=" + encodeURIComponent(chosen.text.trim()), "_blank", "noopener");
+$("markExplain").onclick = () => {
+  const { title, authors } = state.book, around = $("pageText").textContent.slice(Math.max(0, chosen.before.length - 300), chosen.before.length + chosen.text.length + 300);
+  open("https://claude.ai/new?q=" + encodeURIComponent(`I'm reading “${title}”${authors ? " by " + authors.replace(/\n/g, ", ") : ""}. Explain this simply, without spoilers for later parts, in ${
+    new Intl.DisplayNames(["en"], { type: "language" }).of(navigator.language.split("-")[0])}:\n\n“${picked()}”\n\nThe text around it:\n${around}`), "_blank", "noopener");
+};
+
+// ---- Light
+let touching = null, lightTimer;
+function drawLight() {
+  const light = state.light;
+  $("light").hidden = false;
+  $("brightRow").hidden = !light;
+  $("warmRow").hidden = !light || light.warmth == null;
+  $("night").textContent = state.night ? "Turn night mode off" : "Turn night mode on";
+  if (!light || touching) return;
+  Object.assign($("bright"), { min: light.min, max: light.max }).value = light.value;
+  if (light.warmth != null) $("warm").value = light.warmth;
+}
+for (const [id, name] of [["bright", "value"], ["warm", "warmth"]]) {
+  $(id).oninput = () => {
+    touching = id;
+    clearTimeout(lightTimer);
+    lightTimer = setTimeout(act(async () => {
+      try { await post("light", { [name]: Number($(id).value) }); } finally { touching = null; }
+    }), 200);
+  };
+}
+$("night").onclick = act(async () => { await post("light", { night: !state.night }); await refresh(); });
+
+// ---- Highlights
+let scope = "this", books = [];
+async function loadMarks() {
+  if (scope === "this") {
+    if (!state.book) { books = []; return drawMarks(); }
+    const book = state.book, changes = state.changes;
+    const items = (await get("highlights")).items;
+    if (scope !== "this") return;
+    books = [{ id: book.id, title: book.title, authors: book.authors, items }];
+    seenChanges = book.id + ":" + changes;
+  } else {
+    $("markList").replaceChildren(el("p", { className: "card", textContent: "Collecting highlights from every book…" }));
+    const all = (await call("GET", "library")).books;
+    if (scope === "all") books = all;
+  }
+  drawMarks();
+}
+function matching() {
+  const words = $("filter").value.toLowerCase().trim();
+  return books.map(book => ({ ...book, items: book.items.filter(item =>
+    !words || [item.text, item.note, item.chapter, book.title].join("\n").toLowerCase().includes(words)) }))
+    .filter(book => book.items.length);
+}
+const plain = (item, book) => `“${item.text}”\n— ${[book.authors?.replace(/\n/g, ", "), book.title].filter(Boolean).join(", ")}`
+  + (item.note ? `\n\n${item.note}` : "");
+function copy(text) { // navigator.clipboard needs https
+  const box = el("textarea", { value: text, readOnly: true });
+  box.style.cssText = "position:fixed;top:0;opacity:0";
+  document.body.append(box);
+  box.select();
+  box.setSelectionRange(0, text.length);
+  const ok = document.execCommand("copy");
+  box.remove();
+  toast(ok ? "Copied" : "This browser didn't allow copying");
+}
+function drawMark(item, book) {
+  const live = scope === "this";
+  const card = el("article", { className: "card stack" },
+    el("p", { className: "soft", textContent: [scope === "all" && book.title, item.chapter, item.page && `page ${item.page}`].filter(Boolean).join(" · ") }),
+    el("p", { className: "quote", textContent: item.text }),
+    item.note ? el("p", { className: "note", textContent: item.note }) : null);
+  const buttons = el("div", { className: "row" },
+    el("button", { textContent: "Copy", onclick: () => copy(plain(item, book)) }),
+    el("button", { textContent: "Telegram", onclick: () => open("https://t.me/share/url?url=" + encodeURIComponent(plain(item, book)), "_blank", "noopener") }),
+    el("button", { textContent: "Picture", onclick: act(() => quotePicture(item, book)) }));
+  card.append(buttons);
+  if (live) buttons.append(
+    el("button", { textContent: item.note ? "Edit note" : "Add note", onclick: () => editNote(card, item) }),
+    el("button", { textContent: "Show", onclick: act(async () => { await post("show", item); toast("Open on the e-reader"); }) }),
+    el("button", { className: "bad", textContent: "Delete", onclick: act(async () => {
+      if (!confirm("Delete this highlight from the e-reader?")) return;
+      await post("remove", item);
+      await refresh();
+    }) }));
+  return card;
+}
+// A quote as a picture, for posts and stories.
+async function quotePicture(item, book) {
+  const canvas = el("canvas", { width: 1080 }), pen = canvas.getContext("2d"), pad = 110, wide = 1080 - 2 * pad;
+  const wrap = (text, font) => {
+    pen.font = font;
+    const lines = [];
+    for (const paragraph of text.trim().split(/\s*\n\s*/)) {
+      let line = "";
+      for (const word of paragraph.split(/\s+/)) {
+        const longer = line ? line + " " + word : word;
+        if (line && pen.measureText(longer).width > wide) { lines.push(line); line = word; } else line = longer;
+      }
+      lines.push(line);
+    }
+    return lines;
+  };
+  const serif = 'Georgia, "Noto Serif", serif';
+  let size = 68, lines;
+  do { size -= 4; lines = wrap(item.text, `${size}px ${serif}`); } while (size > 32 && lines.length * size * 1.45 > 900);
+  const by = [[wrap(book.title, "600 34px system-ui, sans-serif"), "600 34px system-ui, sans-serif", "#14202b"],
+    [book.authors ? wrap(book.authors.replace(/\n/g, ", "), "30px system-ui, sans-serif") : [], "30px system-ui, sans-serif", "#55636f"]];
+  const step = size * 1.45, bottom = 60 + 46 * (by[0][0].length + by[1][0].length);
+  canvas.height = Math.min(8000, Math.max(1080, Math.ceil(lines.length * step + bottom + 2 * pad)));
+  pen.fillStyle = "#f4f1e8";
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.textBaseline = "top";
+  let y = (canvas.height - lines.length * step - bottom) / 2;
+  const draw = (rows, font, colour, gap) => { pen.font = font; pen.fillStyle = colour; for (const row of rows) { pen.fillText(row, pad, y); y += gap; } };
+  draw(lines, `${size}px ${serif}`, "#14202b", step);
+  y += 60;
+  for (const [rows, font, colour] of by) draw(rows, font, colour, 46);
+  const blob = await new Promise(done => canvas.toBlob(done, "image/png"));
+  openSheet("Quote picture", el("div", { className: "stack" }));
+  $("sheetBody").firstChild.append(el("img", { src: sheetUrl(blob), alt: item.text }),
+    el("p", { className: "soft", textContent: "Press and hold the picture to share it, or save it." }),
+    el("button", { className: "main", textContent: "Save picture", onclick: () => saveBlob(blob, "Quote.png") }));
+}
+function editNote(card, item) {
+  const box = el("textarea", { value: item.note || "" });
+  box.setAttribute("aria-label", "Note");
+  card.replaceChildren(el("p", { className: "quote", textContent: item.text }), box, el("div", { className: "row" },
+    el("button", { className: "main", textContent: "Save note", onclick: act(async () => {
+      await post("note", { index: item.index, time: item.time, text: box.value });
+      box.remove();
+      await loadMarks();
+      toast("Saved on the e-reader");
+    }) }),
+    el("button", { textContent: "Cancel", onclick: drawMarks })));
+  box.focus();
+}
+const LIMIT = 200; // cards drawn at once; searching and saving still cover everything
+function drawMarks() {
+  const found = matching(), total = found.reduce((sum, book) => sum + book.items.length, 0);
+  $("count").textContent = total === 1 ? "1 highlight" : `${total} highlights` + (total > LIMIT ? `, first ${LIMIT} shown` : "");
+  $("saveMarks").disabled = !total;
+  const cards = found.flatMap(book => book.items.map(item => [item, book])).slice(0, LIMIT).map(pair => drawMark(...pair));
+  $("markList").replaceChildren(...cards);
+  if (!total) $("markList").append(el("p", { className: "card", textContent: $("filter").value ? "Nothing matches."
+    : scope === "this" && !state.book ? "Open a book on the e-reader, or see all books." : "No highlights yet. Make one on the e-reader and it appears here." }));
+}
+$("filter").oninput = drawMarks;
+for (const [id, value] of [["thisBook", "this"], ["allBooks", "all"]]) $(id).onclick = act(async () => {
+  scope = value;
+  $("thisBook").setAttribute("aria-pressed", value === "this");
+  $("allBooks").setAttribute("aria-pressed", value === "all");
+  $("thisBook").className = "grow" + (value === "this" ? " main" : "");
+  $("allBooks").className = "grow" + (value === "all" ? " main" : "");
+  await loadMarks();
+});
+$("thisBook").className = "grow main";
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = el("a", { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function markdown(found) {
+  return found.map(book => {
+    const out = [`# ${book.title}`];
+    if (book.authors) out.push(`*${book.authors.replace(/\n/g, ", ")}*`);
+    let chapter;
+    for (const item of book.items) {
+      if (item.chapter && item.chapter !== chapter) out.push(`## ${chapter = item.chapter}`);
+      out.push("> " + item.text.replace(/\n/g, "\n> "));
+      if (item.note) out.push("**Note:** " + item.note);
+      out.push(`<small>${[item.page && `Page ${item.page}`, item.time].filter(Boolean).join(", ")}</small>`);
+    }
+    return out.join("\n\n");
+  }).join("\n\n---\n\n") + "\n";
+}
+$("saveMarks").onclick = () => {
+  const found = matching();
+  const name = found.length === 1 ? found[0].title.replace(/[\\/:*?"<>|]/g, " ").slice(0, 80) : "All highlights";
+  saveBlob(new Blob([markdown(found)], { type: "text/markdown" }), name + ".md");
+};
+
+// ---- Type. What you type here appears in the text box open on the e-reader.
+let inputId = null, sentText = "", typeTimer, pending = Promise.resolve();
+const typed = () => state.input?.secret ? $("typeSecret") : $("typeBox");
+function drawInput() {
+  const input = state.input;
+  $("typeTitle").textContent = input ? input.title || "Text box" : "Search from your phone";
+  $("typeHelp").textContent = input ? "What you type appears on the e-reader as you go. Your phone's dictation works too."
+    : "Open any text box on the e-reader (a note, a search) and type into it from here. Or type something to look for:";
+  $("enter").hidden = !input;
+  $("find").hidden = !!input || !state.book;
+  $("meaning").hidden = !!input;
+  $("typeBox").hidden = !!input?.secret;
+  $("typeSecret").hidden = !input?.secret;
+  const id = input ? input.id : null;
+  if (id !== inputId) {
+    inputId = id;
+    clearTimeout(typeTimer);
+    typeTimer = null;
+    typed().value = sentText = input ? input.text : "";
+    if (id && tab !== "type" && !speaking) toast("A text box is open. Tap Type to use your phone's keyboard.");
+  } else if (id && !input.secret && !typeTimer && input.text !== sentText) {
+    // Changed on the e-reader itself. Leave it alone if both changed.
+    if (typed().value === sentText) typed().value = input.text;
+    sentText = input.text;
+  }
+}
+function push(enter) {
+  clearTimeout(typeTimer);
+  typeTimer = null;
+  const id = inputId, text = typed().value;
+  sentText = text;
+  // One at a time, so an older version can't overtake a newer one.
+  return pending = pending.catch(() => { }).then(() => post("type", { id, text, enter }));
+}
+for (const box of [$("typeBox"), $("typeSecret")]) box.oninput = () => {
+  if (!inputId) return;
+  clearTimeout(typeTimer);
+  typeTimer = setTimeout(act(() => push()), 300);
+};
+$("typeBox").onkeydown = event => {
+  if (event.key === "Enter" && !event.isComposing && state.input && !state.input.lines) { event.preventDefault(); $("enter").click(); }
+};
+$("enter").onclick = act(async () => { await push(true); });
+$("find").onclick = act(async () => { await post("find", { text: $("typeBox").value }); toast("Look at the e-reader"); });
+$("meaning").onclick = act(async () => { await post("find", { text: $("typeBox").value, meaning: true }); toast("Look at the e-reader"); });
+
+// ---- Send
+const size = bytes => bytes > 1e6 ? (bytes / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1e3)) + " KB";
+const openOnReader = id => act(async () => { await post("open", { id }); toast("Opening on the e-reader"); });
+function upload(file, row) {
+  return new Promise(done => {
+    // fetch can't report upload progress
+    const request = new XMLHttpRequest(), bar = el("progress", { max: 1, value: 0 });
+    bar.setAttribute("aria-label", "Sending " + file.name);
+    const status = el("p", { className: "soft", textContent: "Sending…" });
+    row.append(bar, status);
+    request.open("PUT", "/api/file?name=" + encodeURIComponent(file.name));
+    request.setRequestHeader("X-Key", key);
+    request.upload.onprogress = event => { bar.value = event.loaded / event.total; };
+    request.onloadend = () => {
+      bar.remove();
+      let answer = {};
+      try { answer = JSON.parse(request.responseText); } catch { }
+      if (request.status === 200) {
+        status.textContent = "On the e-reader";
+        row.append(el("button", { textContent: "Open", onclick: openOnReader(answer.id) }));
+      } else status.textContent = answer.error || "The connection was lost. Try again.";
+      done();
+    };
+    request.send(file);
+  });
+}
+$("pick").onclick = () => $("picker").click();
+$("picker").onchange = async () => {
+  const chosen = [...$("picker").files].map(file => [file, el("div", { className: "item" }, el("p", { textContent: `${file.name} (${size(file.size)})` }))]);
+  $("picker").value = "";
+  $("queue").prepend(...chosen.map(([, row]) => row));
+  for (const [file, row] of chosen) await upload(file, row);
+};
+function drawJob() {
+  $("job").textContent = state.job?.text || "";
+  $("openJob").hidden = !state.job?.id;
+  $("article").disabled = !!state.job?.busy;
+}
+$("openJob").onclick = event => openOnReader(state.job.id)(event);
+$("article").onclick = act(async () => {
+  const text = $("paste").value.trim();
+  await post("article", /^https?:\/\/\S+$/.test(text) ? { link: text } : { text });
+  $("paste").value = "";
+  await refresh();
+});
+let onReader = [];
+function drawBooks() {
+  const words = $("bookFilter").value.toLowerCase();
+  const found = onReader.filter(book => (book.folder + "/" + book.name).toLowerCase().includes(words));
+  $("bookList").replaceChildren(...found.slice(0, 100).map(book => el("div", { className: "item row" },
+    el("div", { className: "grow" }, el("p", { textContent: book.name }), el("p", { className: "soft", textContent: [book.folder, size(book.size)].filter(Boolean).join(" · ") })),
+    el("button", { textContent: "Open", onclick: openOnReader(book.id) }),
+    el("button", { textContent: "Get", onclick: act(async event => {
+      const button = event.target;
+      button.disabled = true;
+      button.textContent = "Getting…";
+      try { saveBlob(await call("GET", "file?id=" + book.id, undefined, true), book.name); }
+      finally { button.disabled = false; button.textContent = "Get"; }
+    }) }))));
+  if (found.length > 100) $("bookList").append(el("p", { className: "soft", textContent: `${found.length - 100} more. Search to narrow it down.` }));
+  if (!found.length) $("bookList").textContent = "No files found.";
+}
+$("loadBooks").onclick = act(async () => {
+  $("loadBooks").disabled = true;
+  try { onReader = (await get("books")).books.sort((a, b) => b.time - a.time); } finally { $("loadBooks").disabled = false; }
+  $("bookFilter").hidden = false;
+  drawBooks();
+});
+$("bookFilter").oninput = drawBooks;
+
+if (!key) {
+  $("title").textContent = "Scan the code first";
+  $("where").textContent = "On the e-reader, open Tools > Tandem and point your phone's camera at the code.";
+} else {
+  show("read");
+  loop();
+}
+</script>
+</body>
+</html>

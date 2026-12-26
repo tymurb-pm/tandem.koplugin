@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in Tandem does not work
+labels: [bug]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: E-reader
+      placeholder: Kobo Libra 2
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and browser
+      placeholder: iPhone 15, Safari
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: KOReader and Tandem versions
+      placeholder: KOReader v2026.07.1, Tandem 0.9.0
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options: [Connecting, Pacer with voice, Read, Highlights, Type, Send, Not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: crash.log
+      description: Optional, from the koreader folder. It can contain book titles and file paths, so remove anything private first.
+      render: text
